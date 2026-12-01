@@ -3,26 +3,18 @@ set -euo pipefail
 
 ROOT="/home/container"
 APP="$ROOT/apps/whatsapp-bot"
-RUNTIME="$ROOT/whatsapp-bot-runtime"
-UPSTREAM="https://github.com/DavidRamirez206/whatsapp-sound-sticker-bot.git"
-VERSION="v1.2.0"
+RUNTIME="$APP/vendor"
 DEPS_MARKER="$ROOT/.stiksound-whatsapp-deps"
 
-mkdir -p "$ROOT"
-if [ ! -d "$RUNTIME/.git" ]; then
-  rm -rf "$RUNTIME"
-  git clone --depth 1 --branch "$VERSION" "$UPSTREAM" "$RUNTIME"
-else
-  git -C "$RUNTIME" fetch --depth 1 origin "refs/tags/$VERSION:refs/tags/$VERSION"
-  git -C "$RUNTIME" checkout --force "$VERSION"
+if [ ! -f "$RUNTIME/package.json" ] || [ ! -f "$RUNTIME/index.js" ] || [ ! -f "$RUNTIME/src/bot.js" ]; then
+  echo "Vendored WhatsApp bot files are missing. Deploy the repository's GitHub Actions sync first."
+  exit 1
 fi
 
 node "$APP/patch-allowlist.js" "$RUNTIME/src/bot.js"
 
 cd "$RUNTIME"
 
-# npm 11 blocks dependency lifecycle scripts unless explicitly approved.
-# Only approve the three reviewed packages needed by this pinned bot release.
 node -e '
 const fs = require("node:fs");
 const file = "package.json";
@@ -44,7 +36,6 @@ if [ ! -d node_modules ] || [ ! -f "$DEPS_MARKER" ] || [ "$(cat "$DEPS_MARKER")"
   npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 fi
 
-# These packages need their install scripts to download the FFmpeg binaries.
 if [ -z "$FFMPEG_BIN" ] || [ ! -x "$FFMPEG_BIN" ] || [ -z "$FFPROBE_BIN" ] || [ ! -x "$FFPROBE_BIN" ]; then
   echo "Installing FFmpeg and FFprobe binaries..."
   npm rebuild --foreground-scripts @whiskeysockets/baileys protobufjs ffmpeg-static ffprobe-static

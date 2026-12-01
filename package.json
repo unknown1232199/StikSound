@@ -10,7 +10,7 @@
   "description": "StikSound — Cross-platform sticker sound creator",
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "build": "npm run --workspaces --if-present build",
+    "build": "node scripts/wispbyte-build-cache.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "npm run --workspaces --if-present typecheck",

@@ -21,17 +21,34 @@ node "$APP/patch-allowlist.js" "$RUNTIME/src/bot.js"
 
 cd "$RUNTIME"
 FINGERPRINT="$(node -p "process.versions.node.split('.')[0]")-$(sha256sum package.json package-lock.json | sha256sum | cut -d' ' -f1)"
-if [ ! -d node_modules ] || [ ! -f "$DEPS_MARKER" ] || [ "$(cat "$DEPS_MARKER")" != "$FINGERPRINT" ]; then
-  echo "Installing WhatsApp bot production dependencies (one-time or version change)..."
-  npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-  npm install --no-save --omit=dev --ignore-scripts --no-audit --no-fund ffmpeg-static ffprobe-static
-  printf '%s' "$FINGERPRINT" > "$DEPS_MARKER"
-else
-  echo "WhatsApp bot dependencies already cached; skipping npm install."
+FFMPEG_BIN=""
+FFPROBE_BIN=""
+if [ -d node_modules ]; then
+  FFMPEG_BIN="$(node -e "try { process.stdout.write(require('ffmpeg-static') || '') } catch {}")"
+  FFPROBE_BIN="$(node -e "try { process.stdout.write(require('ffprobe-static').path || '') } catch {}")"
 fi
 
-export FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
-export FFPROBE_PATH="$(node -p "require('ffprobe-static').path")"
+if [ ! -d node_modules ] || [ ! -f "$DEPS_MARKER" ] || [ "$(cat "$DEPS_MARKER")" != "$FINGERPRINT" ]; then
+  echo "Installing WhatsApp bot production dependencies..."
+  npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+fi
+
+# These packages need their install scripts to download the FFmpeg binaries.
+if [ -z "$FFMPEG_BIN" ] || [ ! -x "$FFMPEG_BIN" ] || [ -z "$FFPROBE_BIN" ] || [ ! -x "$FFPROBE_BIN" ]; then
+  echo "Installing FFmpeg and FFprobe binaries..."
+  npm install --no-save --omit=dev --no-audit --no-fund ffmpeg-static ffprobe-static
+fi
+
+FFMPEG_BIN="$(node -e "process.stdout.write(require('ffmpeg-static') || '')")"
+FFPROBE_BIN="$(node -e "process.stdout.write(require('ffprobe-static').path || '')")"
+if [ -z "$FFMPEG_BIN" ] || [ ! -x "$FFMPEG_BIN" ] || [ -z "$FFPROBE_BIN" ] || [ ! -x "$FFPROBE_BIN" ]; then
+  echo "FFmpeg/FFprobe binaries are missing after installation."
+  exit 1
+fi
+printf '%s' "$FINGERPRINT" > "$DEPS_MARKER"
+
+export FFMPEG_PATH="$FFMPEG_BIN"
+export FFPROBE_PATH="$FFPROBE_BIN"
 export SESSION_DIR="$ROOT/whatsapp_session"
 export SAVE_OUTPUTS=0
 export MAX_PARALLEL_JOBS="${MAX_PARALLEL_JOBS:-1}"

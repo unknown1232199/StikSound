@@ -52,7 +52,7 @@ try {
 } catch {}
 
 const outputsExist = workspaces.every(({ dir, manifest }) =>
-  !/(^|\\s)(vite|tsup|esbuild|webpack|rollup|node build\\.mjs)/.test(manifest.scripts.build) ||
+  !/(^|\s)(vite|tsup|esbuild|webpack|rollup|node build\.mjs)/.test(manifest.scripts.build) ||
   existsSync(join(dir, 'dist'))
 );
 

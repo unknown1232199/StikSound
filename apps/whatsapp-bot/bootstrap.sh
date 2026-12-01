@@ -27,7 +27,7 @@ node -e '
 const fs = require("node:fs");
 const file = "package.json";
 const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
-pkg.allowScripts = { ...(pkg.allowScripts || {}), "@whiskeysockets/baileys": true, "protobufjs": true, "ffmpeg-static": true };
+pkg.allowScripts = { ...(pkg.allowScripts || {}), "@whiskeysockets/baileys@7.0.0-rc14": true, "protobufjs@7.6.6": true, "ffmpeg-static@5.3.0": true };
 fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
 '
 
@@ -47,7 +47,7 @@ fi
 # These packages need their install scripts to download the FFmpeg binaries.
 if [ -z "$FFMPEG_BIN" ] || [ ! -x "$FFMPEG_BIN" ] || [ -z "$FFPROBE_BIN" ] || [ ! -x "$FFPROBE_BIN" ]; then
   echo "Installing FFmpeg and FFprobe binaries..."
-  npm install --no-save --omit=dev --no-audit --no-fund ffmpeg-static ffprobe-static
+  npm rebuild --foreground-scripts @whiskeysockets/baileys protobufjs ffmpeg-static ffprobe-static
 fi
 
 FFMPEG_BIN="$(node -e "process.stdout.write(require('ffmpeg-static') || '')")"

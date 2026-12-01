@@ -1,0 +1,52 @@
+name: Sync WhatsApp sticker bot source
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - apps/whatsapp-bot/bootstrap.sh
+      - .github/workflows/sync-whatsapp-bot.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-whatsapp-sticker-bot
+  cancel-in-progress: false
+
+jobs:
+  vendor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out StikSound
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download pinned upstream bot source
+        env:
+          UPSTREAM_TAG: v1.2.0
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$UPSTREAM_TAG" https://github.com/DavidRamirez206/whatsapp-sound-sticker-bot.git /tmp/whatsapp-sound-sticker-bot
+          destination="apps/whatsapp-bot/vendor"
+          rm -rf "$destination"
+          mkdir -p "$destination"
+          cp -a /tmp/whatsapp-sound-sticker-bot/. "$destination/"
+          rm -rf "$destination/.git" "$destination/.github" "$destination/node_modules" "$destination/.env" "$destination/whatsapp_session" "$destination/outputs" "$destination/dist"
+          printf '%s\n' "$UPSTREAM_TAG" > "$destination/.upstream-version"
+
+      - name: Commit vendored source to StikSound
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A apps/whatsapp-bot/vendor
+          if git diff --cached --quiet; then
+            echo "Pinned upstream source is already current."
+            exit 0
+          fi
+          git commit -m "Vendor WhatsApp sound sticker bot v1.2.0 [skip ci]"
+          git push

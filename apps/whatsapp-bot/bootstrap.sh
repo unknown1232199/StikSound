@@ -6,6 +6,7 @@ APP="$ROOT/apps/whatsapp-bot"
 RUNTIME="$ROOT/whatsapp-bot-runtime"
 UPSTREAM="https://github.com/DavidRamirez206/whatsapp-sound-sticker-bot.git"
 VERSION="v1.2.0"
+DEPS_MARKER="$ROOT/.stiksound-whatsapp-deps"
 
 mkdir -p "$ROOT"
 if [ ! -d "$RUNTIME/.git" ]; then
@@ -19,8 +20,15 @@ fi
 node "$APP/patch-allowlist.js" "$RUNTIME/src/bot.js"
 
 cd "$RUNTIME"
-npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-npm install --no-save --omit=dev --ignore-scripts --no-audit --no-fund ffmpeg-static ffprobe-static
+FINGERPRINT="$(node -p "process.versions.node.split('.')[0]")-$(sha256sum package.json package-lock.json | sha256sum | cut -d' ' -f1)"
+if [ ! -d node_modules ] || [ ! -f "$DEPS_MARKER" ] || [ "$(cat "$DEPS_MARKER")" != "$FINGERPRINT" ]; then
+  echo "Installing WhatsApp bot production dependencies (one-time or version change)..."
+  npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+  npm install --no-save --omit=dev --ignore-scripts --no-audit --no-fund ffmpeg-static ffprobe-static
+  printf '%s' "$FINGERPRINT" > "$DEPS_MARKER"
+else
+  echo "WhatsApp bot dependencies already cached; skipping npm install."
+fi
 
 export FFMPEG_PATH="$(node -p "require('ffmpeg-static')")"
 export FFPROBE_PATH="$(node -p "require('ffprobe-static').path")"

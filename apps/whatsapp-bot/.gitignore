@@ -1,0 +1,4 @@
+runtime/
+whatsapp_session/
+outputs/
+*.lock

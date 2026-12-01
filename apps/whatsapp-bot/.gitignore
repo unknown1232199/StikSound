@@ -1,4 +1,8 @@
 runtime/
+vendor/node_modules/
+vendor/.env
+vendor/whatsapp_session/
+vendor/outputs/
 whatsapp_session/
 outputs/
 *.lock

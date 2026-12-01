@@ -20,6 +20,17 @@ fi
 node "$APP/patch-allowlist.js" "$RUNTIME/src/bot.js"
 
 cd "$RUNTIME"
+
+# npm 11 blocks dependency lifecycle scripts unless explicitly approved.
+# Only approve the three reviewed packages needed by this pinned bot release.
+node -e '
+const fs = require("node:fs");
+const file = "package.json";
+const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+pkg.allowScripts = { ...(pkg.allowScripts || {}), "@whiskeysockets/baileys": true, "protobufjs": true, "ffmpeg-static": true };
+fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\\n");
+'
+
 FINGERPRINT="$(node -p "process.versions.node.split('.')[0]")-$(sha256sum package.json package-lock.json | sha256sum | cut -d' ' -f1)"
 FFMPEG_BIN=""
 FFPROBE_BIN=""

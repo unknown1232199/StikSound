@@ -11,6 +11,14 @@ const ignored = new Set(['node_modules', 'dist', '.git', '.turbo', '.vite', 'cov
 const hash = createHash('sha256');
 const workspaces = [];
 
+for (const file of ['package.json', 'package-lock.json']) {
+  const path = join(root, file);
+  if (existsSync(path)) {
+    hash.update(file);
+    hash.update(readFileSync(path));
+  }
+}
+
 function walk(dir) {
   for (const name of readdirSync(dir).sort()) {
     if (ignored.has(name) || name === '.wispbyte') continue;
@@ -32,9 +40,7 @@ for (const base of ['packages', 'apps']) {
     const manifestPath = join(dir, 'package.json');
     if (!existsSync(manifestPath)) continue;
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    if (manifest.scripts?.build) {
-      workspaces.push({ dir, manifest });
-    }
+    if (manifest.scripts?.build) workspaces.push({ dir, manifest });
     walk(dir);
   }
 }
@@ -46,7 +52,7 @@ try {
 } catch {}
 
 const outputsExist = workspaces.every(({ dir, manifest }) =>
-  !/(^|\s)(vite|tsup|esbuild|webpack|rollup|node build\.mjs)/.test(manifest.scripts.build) ||
+  !/(^|\\s)(vite|tsup|esbuild|webpack|rollup|node build\\.mjs)/.test(manifest.scripts.build) ||
   existsSync(join(dir, 'dist'))
 );
 

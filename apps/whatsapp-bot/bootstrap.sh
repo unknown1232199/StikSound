@@ -28,7 +28,7 @@ const fs = require("node:fs");
 const file = "package.json";
 const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
 pkg.allowScripts = { ...(pkg.allowScripts || {}), "@whiskeysockets/baileys": true, "protobufjs": true, "ffmpeg-static": true };
-fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\\n");
+fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
 '
 
 FINGERPRINT="$(node -p "process.versions.node.split('.')[0]")-$(sha256sum package.json package-lock.json | sha256sum | cut -d' ' -f1)"
